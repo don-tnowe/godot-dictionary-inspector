@@ -112,12 +112,12 @@ func _can_drop_data(at_position : Vector2, data):
 	return true
 
 
-func _drop_data(at_position : Vector2, data):
-	if !data.has(&"type"): return false
-	if data.type != &"files": return false
+func _drop_data(at_position : Vector2, data) -> void:
+	if !data.has(&"type"): return
+	if data.type != &"files": return
 	if stored_collection is Array:
 		if stored_collection.is_typed() && stored_collection.get_typed_builtin() != TYPE_OBJECT:
-			return false
+			return
 
 		for x in data.files:
 			if load(x) == null: continue
@@ -132,7 +132,6 @@ func _drop_data(at_position : Vector2, data):
 		collection_editor.display(stored_collection, plugin)
 
 	_on_value_changed(stored_collection)
-	return true
 
 
 func _on_pressed():
