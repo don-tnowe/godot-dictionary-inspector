@@ -114,16 +114,31 @@ func _on_add_button_pressed():
 	emit_signal("value_changed", stored_collection)
 
 
+func _get_live_row_index(container) -> int:
+	if !is_instance_valid(container) || container.get_parent() != self:
+		return -1
+	var index = get_container_index(container)
+	if index < 0 || index >= keys_by_index.size():
+		return -1
+	return index
+
+
 func _on_property_control_value_changed(value, control, container, is_rename = false):
-	var key = keys_by_index[get_container_index(container)]
+	var index = _get_live_row_index(container)
+	if index < 0:
+		return
+	var key = keys_by_index[index]
 	update_variant(key, value, is_rename)
 
 
 func _on_property_control_type_changed(type, control, container, is_key = false):
-	var key = keys_by_index[get_container_index(container)]
 	if type == 0:
 		_on_item_deleted(container)
 		return
+	var index = _get_live_row_index(container)
+	if index < 0:
+		return
+	var key = keys_by_index[index]
 
 	var value = get_default_for_type(type, is_key)
 	update_variant(key, value, is_key)
@@ -141,9 +156,19 @@ func _on_property_control_type_changed(type, control, container, is_key = false)
 
 
 func _on_item_deleted(control):
+	var index = _get_live_row_index(control)
+	if index < 0:
+		return
+	stored_collection.erase(keys_by_index[index])
 	keys_by_index = stored_collection.keys()
-	stored_collection.erase(keys_by_index[get_container_index(control)])
+	# Remove the row immediately so another deferred deletion uses the current indexes.
+	remove_child(control)
 	control.queue_free()
+	var i := 0
+	for x in get_children():
+		if x is HBoxContainer && x.get_child(0) is DictionaryInspectorArrayIndex:
+			x.get_child(0).value = i
+			i += 1
 	emit_signal("value_changed", stored_collection)
 
 
